@@ -1,0 +1,3648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌱 Sustainable Farm Master</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 50%, #90EE90 100%);
+            overflow: auto;
+            min-height: 100vh;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .game-screen {
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            background: linear-gradient(180deg, #87CEEB 0%, #98FB98 70%, #8FBC8F 100%);
+        }
+
+        /* Top Status Bar - Full Width */
+        .status-bar {
+            background: linear-gradient(135deg, #2E8B57, #3CB371);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 100;
+        }
+
+        .farmer-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .farmer-avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #8B4513, #A0522D);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            border: 3px solid #FFD700;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .status-item {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 15px;
+            border-radius: 15px;
+            text-align: center;
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .status-icon {
+            font-size: 24px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .status-value {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        /* Main Game Area */
+        .game-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        /* Left Panel - Farm Area */
+        .farm-area {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .farm-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2E8B57;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .farm-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            flex: 1;
+            padding: 20px;
+            background: linear-gradient(135deg, #8B4513, #A0522D);
+            border-radius: 15px;
+            border: 3px solid #654321;
+            box-shadow: inset 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .plot-cell {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #D2B48C, #DEB887);
+            border: 3px solid #8B4513;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            font-size: 48px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .plot-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            border-color: #FFD700;
+        }
+
+        .plot-cell.selected {
+            border-color: #FF6B35;
+            transform: scale(1.08);
+            box-shadow: 0 0 30px rgba(255, 107, 53, 0.6);
+        }
+
+        .plot-cell.needs-action {
+            animation: urgentPulse 1.5s infinite;
+        }
+
+        @keyframes urgentPulse {
+            0%, 100% { 
+                border-color: #FF4444;
+                box-shadow: 0 0 20px rgba(255, 68, 68, 0.6);
+            }
+            50% { 
+                border-color: #FFD700;
+                box-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            }
+        }
+
+        .crop-stage-indicator {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 5px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .plot-timer {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 5px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .plot-requirements {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            display: flex;
+            gap: 3px;
+        }
+
+        .requirement-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .water-req { background: #2196F3; color: white; }
+        .fertilizer-req { background: #8BC34A; color: white; }
+        .pest-req { background: #FF9800; color: white; }
+
+        .requirement-icon.completed { background: #4CAF50; }
+
+        /* Action Buttons */
+        .action-panel {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+        }
+
+        .action-btn {
+            padding: 15px 10px;
+            border: none;
+            border-radius: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            font-size: 14px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .action-btn:hover:before {
+            left: 100%;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn.selected {
+            transform: scale(1.1);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+        }
+
+        .action-icon {
+            font-size: 24px;
+        }
+
+        .plant-btn { background: linear-gradient(135deg, #4CAF50, #45a049); }
+        .water-btn { background: linear-gradient(135deg, #2196F3, #1976D2); }
+        .fertilize-btn { background: linear-gradient(135deg, #8BC34A, #689F38); }
+        .pest-btn { background: linear-gradient(135deg, #FF9800, #F57C00); }
+        .harvest-btn { background: linear-gradient(135deg, #FF9800, #F57C00); }
+
+        /* Right Panel - Information */
+        .info-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Current Crop Display */
+        .crop-display {
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .crop-emoji {
+            font-size: 80px;
+            margin: 15px 0;
+            filter: drop-shadow(4px 4px 8px rgba(0,0,0,0.3));
+        }
+
+        .crop-name {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2E8B57;
+            margin-bottom: 10px;
+        }
+
+        .stage-progress {
+            margin: 15px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 25px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.5);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A, #4CAF50);
+            background-size: 200% 100%;
+            animation: progressShimmer 2s infinite;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            transition: width 1s ease;
+        }
+
+        @keyframes progressShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Timer Display */
+        .timer-display {
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .timer-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: conic-gradient(#4CAF50 0deg, #4CAF50 var(--progress, 0deg), rgba(255,255,255,0.3) var(--progress, 0deg));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            position: relative;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+        }
+
+        .timer-inner {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #2E8B57;
+            font-weight: bold;
+        }
+
+        .timer-time {
+            font-size: 18px;
+        }
+
+        .timer-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* Requirements Display */
+        .requirements-display {
+            background: rgba(255,255,255,0.15);
+            -webkit-backdrop-filter: blur(15px);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 2px solid rgba(255,255,255,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .requirements-title {
+            text-align: center;
+            font-weight: bold;
+            color: #2E8B57;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .requirement-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .requirement-item:last-child {
+            border-bottom: none;
+        }
+
+        .requirement-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .requirement-count {
+            background: rgba(255,255,255,0.3);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .requirement-count.completed {
+            background: #4CAF50;
+            color: white;
+        }
+
+        /* Irrigation Method Display */
+        .irrigation-info {
+            margin-top: 15px;
+        }
+
+        .irrigation-title {
+            text-align: center;
+            font-weight: bold;
+            color: #2E8B57;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .irrigation-method {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            margin-bottom: 10px;
+        }
+
+        .method-icon {
+            font-size: 24px;
+            width: 40px;
+            text-align: center;
+        }
+
+        .method-info {
+            flex: 1;
+        }
+
+        .method-name {
+            font-weight: bold;
+            color: #2E8B57;
+            font-size: 14px;
+        }
+
+        .method-desc {
+            font-size: 11px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        /* Buddy Messages */
+        .buddy-panel {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .buddy-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .buddy-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #8B4513, #A0522D);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            border: 2px solid #4CAF50;
+        }
+
+        .buddy-name {
+            font-weight: bold;
+            color: #2E8B57;
+        }
+
+        .buddy-message {
+            background: rgba(255,255,255,0.2);
+            padding: 12px;
+            border-radius: 15px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            line-height: 1.4;
+            border-left: 4px solid #4CAF50;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .buddy-message.urgent {
+            border-left-color: #FF5722;
+            background: rgba(255, 87, 34, 0.1);
+        }
+
+        /* Fertilizer Guide Button */
+        .fertilizer-guide-btn {
+            background: linear-gradient(135deg, #8BC34A, #689F38);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            padding: 12px 15px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            margin-top: 10px;
+        }
+
+        .fertilizer-guide-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .game-content {
+                grid-template-columns: 1fr;
+                grid-template-rows: 2fr 1fr;
+            }
+            
+            .status-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            
+            .farm-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .action-panel {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .info-panel {
+                max-height: 40vh;
+                overflow-y: auto;
+            }
+        }
+
+        /* Desktop Responsive */
+        @media (min-width: 769px) {
+            .game-screen {
+                max-width: 1400px;
+                margin: 0 auto;
+            }
+            
+            .farm-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .plot-cell {
+                font-size: 42px;
+            }
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #2E8B57, #3CB371);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+
+        .loading-text {
+            font-size: 24px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .loading-bar {
+            width: 300px;
+            height: 6px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .loading-progress {
+            height: 100%;
+            background: #FFD700;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* Particles Background */
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Crop Selection Modal */
+        .crop-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .crop-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .crop-modal-content {
+            background: linear-gradient(135deg, #f5f5f5, #e8f5e9);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 90vw;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .crop-modal-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2E8B57;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .crop-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .crop-option {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .crop-option:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            border-color: #4CAF50;
+        }
+
+        .crop-option-emoji {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .crop-option-name {
+            font-weight: bold;
+            color: #2E8B57;
+            margin-bottom: 5px;
+        }
+
+        .crop-option-time {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            color: white;
+        }
+
+        /* Interactive Fertilizer Guide Modal */
+        .fertilizer-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .fertilizer-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .fertilizer-modal-content {
+            background: linear-gradient(135deg, #f5f5f5, #e8f5e9);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .fertilizer-modal-header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2E8B57;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .fertilizer-types {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .fertilizer-type {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .fertilizer-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2E8B57;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fertilizer-content {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .ingredients-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .ingredient {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.7);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .ingredient:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .ingredient.selected {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.2);
+        }
+
+        .ingredient-emoji {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .ingredient-name {
+            font-size: 10px;
+            text-align: center;
+            color: #333;
+        }
+
+        .mixing-container {
+            background: rgba(200, 230, 201, 0.5);
+            border-radius: 15px;
+            padding: 20px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            border: 2px dashed #8BC34A;
+        }
+
+        .mixing-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .mixing-item {
+            font-size: 30px;
+            animation: floatItem 3s infinite ease-in-out;
+        }
+
+        @keyframes floatItem {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .action-button {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .action-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .action-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .wait-timer {
+            background: rgba(255,255,255,0.8);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .wait-timer-text {
+            font-size: 16px;
+            color: #2E8B57;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .wait-progress {
+            width: 100%;
+            height: 10px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .wait-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            width: 0%;
+            transition: width 1s linear;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .step-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .step-dot.active {
+            background: #4CAF50;
+            transform: scale(1.2);
+        }
+
+        .step-dot.completed {
+            background: #8BC34A;
+        }
+
+        .fertilizer-result {
+            background: rgba(76, 175, 80, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            margin-top: 15px;
+            border: 2px solid #4CAF50;
+        }
+
+        .result-emoji {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+
+        .result-text {
+            font-size: 16px;
+            color: #2E8B57;
+            font-weight: bold;
+        }
+
+        .buddy-instructions {
+            background: rgba(255,255,255,0.8);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #4CAF50;
+        }
+
+        .buddy-instructions-text {
+            font-size: 14px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-logo">🌱</div>
+        <div class="loading-text">Sustainable Farm Master</div>
+        <div class="loading-bar">
+            <div class="loading-progress" id="loadingProgress"></div>
+        </div>
+        <div class="disclaimer-text">
+            Loading your eco-friendly farming experience...
+        </div>
+    </div>
+
+    <!-- Main Game Screen -->
+    <div class="game-screen" id="gameScreen">
+        <!-- Particles Background -->
+        <div class="particles" id="particles"></div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="farmer-info">
+                <div class="farmer-avatar">👨‍🌾</div>
+                <div>
+                    <div class="eco-farmer-title">Eco Farmer</div>
+                    <div class="eco-farmer-subtitle">Sustainable Agriculture</div>
+                </div>
+            </div>
+            <div class="status-grid">
+                <div class="status-item">
+                    <span class="status-icon">💧</span>
+                    <span class="status-value" id="waterLevel">100</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-icon">🌱</span>
+                    <span class="status-value" id="soilHealth">100</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-icon">🪙</span>
+                    <span class="status-value" id="coins">100</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-icon" id="seasonIcon">🌸</span>
+                    <span class="status-value" id="seasonName">Spring</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Game Content -->
+        <div class="game-content">
+            <!-- Farm Area -->
+            <div class="farm-area">
+                <div class="farm-header">
+                    🌾 Sustainable Farm Plot 🌾
+                </div>
+                <div class="farm-grid" id="farmGrid">
+                    <!-- Farm plots will be generated here -->
+                </div>
+                <div class="action-panel">
+                    <button class="action-btn plant-btn" onclick="selectAction('plant')">
+                        <span class="action-icon">🌱</span>
+                        <span>Plant</span>
+                    </button>
+                    <button class="action-btn water-btn" onclick="selectAction('water')">
+                        <span class="action-icon">💧</span>
+                        <span>Water</span>
+                    </button>
+                    <button class="action-btn fertilize-btn" onclick="selectAction('fertilize')">
+                        <span class="action-icon">🌿</span>
+                        <span>Fertilize</span>
+                    </button>
+                    <button class="action-btn pest-btn" onclick="selectAction('pest')">
+                        <span class="action-icon">🐛</span>
+                        <span>Pest Control</span>
+                    </button>
+                    <button class="action-btn harvest-btn" onclick="selectAction('harvest')">
+                        <span class="action-icon">🌾</span>
+                        <span>Harvest</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Information Panel -->
+            <div class="info-panel">
+                <!-- Current Crop Display -->
+                <div class="crop-display">
+                    <div class="crop-name" id="cropName">Choose Your Crop</div>
+                    <div class="crop-emoji" id="cropEmoji">🌱</div>
+                    <div class="stage-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="stageProgress">0%</div>
+                        </div>
+                        <div class="stage-text" id="stageText">Ready to plant</div>
+                    </div>
+                </div>
+
+                <!-- Timer Display -->
+                <div class="timer-display">
+                    <div class="timer-circle" id="timerCircle">
+                        <div class="timer-inner">
+                            <div class="timer-time" id="timerTime">--:--</div>
+                            <div class="timer-label" id="timerLabel">Next Stage</div>
+                        </div>
+                    </div>
+                    <div class="timer-description" id="timerDescription">
+                        Select a crop to begin
+                    </div>
+                </div>
+
+                <!-- Requirements Display -->
+                <div class="requirements-display" id="requirementsDisplay">
+                    <div class="requirements-title">📋 Stage Requirements</div>
+                    <div id="requirementsList">
+                        <div class="timer-info">
+                            No active crop
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Irrigation Information -->
+                <div class="irrigation-info" id="irrigationInfo">
+                    <div class="irrigation-title">
+                        💧 Sustainable Irrigation
+                    </div>
+                    <div id="irrigationMethods">
+                        <!-- Irrigation methods will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Fertilizer Guide Button -->
+                <button class="fertilizer-guide-btn" onclick="showFertilizerGuide()">
+                    <span>🌿</span>
+                    <span>Organic Fertilizer Guide</span>
+                </button>
+
+                <!-- Buddy Messages -->
+                <div class="buddy-panel">
+                    <div class="buddy-header">
+                        <div class="buddy-avatar">🧑‍🌾</div>
+                        <div class="buddy-name">Farmer Joe</div>
+                    </div>
+                    <div id="buddyMessages">
+                        <div class="buddy-message">
+                            🌱 Welcome to sustainable farming! Let's grow crops using eco-friendly methods. Click on a plot to start!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Crop Selection Modal -->
+    <div class="crop-modal" id="cropModal">
+        <div class="crop-modal-content">
+            <button class="close-modal" onclick="closeCropModal()">✕</button>
+            <div class="crop-modal-header">Choose Your Crop</div>
+            <div class="crop-options" id="cropOptions">
+                <!-- Crop options will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Fertilizer Guide Modal -->
+    <div class="fertilizer-modal" id="fertilizerModal">
+        <div class="fertilizer-modal-content">
+            <button class="close-modal" onclick="closeFertilizerModal()">✕</button>
+            <div class="fertilizer-modal-header">🌿 Interactive Organic Fertilizer Guide</div>
+            
+            <div class="fertilizer-types">
+                <!-- Composting -->
+                <div class="fertilizer-type">
+                    <div class="fertilizer-title">
+                        <span>🍃</span>
+                        <span>Composting</span>
+                    </div>
+                    
+                    <div class="step-indicator" id="compost-steps">
+                        <div class="step-dot active" data-step="0" data-fertilizer="compost">1</div>
+                        <div class="step-dot" data-step="1" data-fertilizer="compost">2</div>
+                        <div class="step-dot" data-step="2" data-fertilizer="compost">3</div>
+                        <div class="step-dot" data-step="3" data-fertilizer="compost">4</div>
+                        <div class="step-dot" data-step="4" data-fertilizer="compost">5</div>
+                    </div>
+                    
+                    <div class="buddy-instructions">
+                        <div class="buddy-instructions-text" id="compost-instructions">
+                            Let's make compost! First, select kitchen scraps to add to your compost bin.
+                        </div>
+                    </div>
+                    
+                    <div class="fertilizer-content" id="compost-content">
+                        <!-- Step 1: Select kitchen scraps -->
+                        <div class="step-content" data-step="0">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="scraps" data-item="peels">
+                                    <div class="ingredient-emoji">🍌</div>
+                                    <div class="ingredient-name">Peels</div>
+                                </div>
+                                <div class="ingredient" data-type="scraps" data-item="cores">
+                                    <div class="ingredient-emoji">🍎</div>
+                                    <div class="ingredient-name">Cores</div>
+                                </div>
+                                <div class="ingredient" data-type="scraps" data-item="grounds">
+                                    <div class="ingredient-emoji">☕</div>
+                                    <div class="ingredient-name">Grounds</div>
+                                </div>
+                                <div class="ingredient" data-type="scraps" data-item="leaves">
+                                    <div class="ingredient-emoji">🥬</div>
+                                    <div class="ingredient-name">Leaves</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="compost-bin">
+                                    <div style="font-size: 40px; opacity: 0.3;">🗑️</div>
+                                    <div style="font-size: 14px; color: #666;">Compost Bin</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="compost-add-scraps" disabled>
+                                    <span>➕</span>
+                                    <span>Add Scraps</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2: Add yard waste -->
+                        <div class="step-content" data-step="1" style="display: none;">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="yard" data-item="grass">
+                                    <div class="ingredient-emoji">🌿</div>
+                                    <div class="ingredient-name">Grass</div>
+                                </div>
+                                <div class="ingredient" data-type="yard" data-item="leaves">
+                                    <div class="ingredient-emoji">🍂</div>
+                                    <div class="ingredient-name">Leaves</div>
+                                </div>
+                                <div class="ingredient" data-type="yard" data-item="twigs">
+                                    <div class="ingredient-emoji">🌱</div>
+                                    <div class="ingredient-name">Twigs</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="compost-bin-yard">
+                                    <div style="font-size: 40px;">🍌🍎☕🥬</div>
+                                    <div style="font-size: 14px; color: #666;">Compost Bin</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="compost-add-yard" disabled>
+                                    <span>➕</span>
+                                    <span>Add Yard Waste</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3: Layer materials -->
+                        <div class="step-content" data-step="2" style="display: none;">
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="compost-layer">
+                                    <div style="font-size: 40px; margin-bottom: 10px;">🍌🍎☕🥬</div>
+                                    <div style="font-size: 40px; margin-bottom: 10px;">🌿🍂🌱</div>
+                                    <div style="font-size: 14px; color: #666;">Layered Materials</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="compost-layer">
+                                    <span>🔄</span>
+                                    <span>Layer Materials</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4: Wait for decomposition -->
+                        <div class="step-content" data-step="3" style="display: none;">
+                            <div class="wait-timer">
+                                <div class="wait-timer-text">Waiting for decomposition...</div>
+                                <div class="wait-progress">
+                                    <div class="wait-progress-bar" id="compost-wait-progress"></div>
+                                </div>
+                                <div style="margin-top: 10px; font-size: 14px;" id="compost-wait-time">10 seconds</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 5: Collect compost -->
+                        <div class="step-content" data-step="4" style="display: none;">
+                            <div class="fertilizer-result">
+                                <div class="result-emoji">🌱</div>
+                                <div class="result-text">Compost Ready!</div>
+                                <div style="font-size: 14px; margin-top: 5px;">Dark, crumbly, and rich in nutrients</div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="compost-collect">
+                                    <span>✅</span>
+                                    <span>Collect Compost</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Vermicomposting -->
+                <div class="fertilizer-type">
+                    <div class="fertilizer-title">
+                        <span>🐛</span>
+                        <span>Vermicomposting</span>
+                    </div>
+                    
+                    <div class="step-indicator" id="vermi-steps">
+                        <div class="step-dot active" data-step="0" data-fertilizer="vermi">1</div>
+                        <div class="step-dot" data-step="1" data-fertilizer="vermi">2</div>
+                        <div class="step-dot" data-step="2" data-fertilizer="vermi">3</div>
+                        <div class="step-dot" data-step="3" data-fertilizer="vermi">4</div>
+                        <div class="step-dot" data-step="4" data-fertilizer="vermi">5</div>
+                    </div>
+                    
+                    <div class="buddy-instructions">
+                        <div class="buddy-instructions-text" id="vermi-instructions">
+                            Let's make vermicompost! First, get your worm bin ready.
+                        </div>
+                    </div>
+                    
+                    <div class="fertilizer-content" id="vermi-content">
+                        <!-- Step 1: Get worm bin and worms -->
+                        <div class="step-content" data-step="0">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="bin" data-item="bin">
+                                    <div class="ingredient-emoji">📦</div>
+                                    <div class="ingredient-name">Worm Bin</div>
+                                </div>
+                                <div class="ingredient" data-type="bin" data-item="worms">
+                                    <div class="ingredient-emoji">🐛</div>
+                                    <div class="ingredient-name">Worms</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="worm-bin">
+                                    <div style="font-size: 40px; opacity: 0.3;">📦</div>
+                                    <div style="font-size: 14px; color: #666;">Empty Worm Bin</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="vermi-setup-bin" disabled>
+                                    <span>➕</span>
+                                    <span>Setup Bin</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2: Add bedding -->
+                        <div class="step-content" data-step="1" style="display: none;">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="bedding" data-item="paper">
+                                    <div class="ingredient-emoji">📰</div>
+                                    <div class="ingredient-name">Newspaper</div>
+                                </div>
+                                <div class="ingredient" data-type="bedding" data-item="coir">
+                                    <div class="ingredient-emoji">🥥</div>
+                                    <div class="ingredient-name">Coir</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="worm-bin-bedding">
+                                    <div style="font-size: 40px;">📦🐛</div>
+                                    <div style="font-size: 14px; color: #666;">Worm Bin</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="vermi-add-bedding" disabled>
+                                    <span>➕</span>
+                                    <span>Add Bedding</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3: Feed worms -->
+                        <div class="step-content" data-step="2" style="display: none;">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="food" data-item="scraps">
+                                    <div class="ingredient-emoji">🍌</div>
+                                    <div class="ingredient-name">Scraps</div>
+                                </div>
+                                <div class="ingredient" data-type="food" data-item="veggies">
+                                    <div class="ingredient-emoji">🥕</div>
+                                    <div class="ingredient-name">Veggies</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="worm-bin-food">
+                                    <div style="font-size: 40px;">📦🐛📰</div>
+                                    <div style="font-size: 14px; color: #666;">Worm Bin</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="vermi-feed-worms" disabled>
+                                    <span>➕</span>
+                                    <span>Feed Worms</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4: Keep moist -->
+                        <div class="step-content" data-step="3" style="display: none;">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="water" data-item="water">
+                                    <div class="ingredient-emoji">💧</div>
+                                    <div class="ingredient-name">Water</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="worm-bin-water">
+                                    <div style="font-size: 40px;">📦🐛📰🍌</div>
+                                    <div style="font-size: 14px; color: #666;">Worm Bin</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="vermi-add-water" disabled>
+                                    <span>💧</span>
+                                    <span>Add Water</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 5: Harvest castings -->
+                        <div class="step-content" data-step="4" style="display: none;">
+                            <div class="fertilizer-result">
+                                <div class="result-emoji">🌱</div>
+                                <div class="result-text">Worm Castings Ready!</div>
+                                <div style="font-size: 14px; margin-top: 5px;">Rich in nutrients and beneficial microbes</div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="vermi-harvest">
+                                    <span>✅</span>
+                                    <span>Harvest Castings</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Banana Peel Fertilizer -->
+                <div class="fertilizer-type">
+                    <div class="fertilizer-title">
+                        <span>🍌</span>
+                        <span>Banana Peel Fertilizer</span>
+                    </div>
+                    
+                    <div class="step-indicator" id="banana-steps">
+                        <div class="step-dot active" data-step="0" data-fertilizer="banana">1</div>
+                        <div class="step-dot" data-step="1" data-fertilizer="banana">2</div>
+                        <div class="step-dot" data-step="2" data-fertilizer="banana">3</div>
+                        <div class="step-dot" data-step="3" data-fertilizer="banana">4</div>
+                        <div class="step-dot" data-step="4" data-fertilizer="banana">5</div>
+                        <div class="step-dot" data-step="5" data-fertilizer="banana">6</div>
+                    </div>
+                    
+                    <div class="buddy-instructions">
+                        <div class="buddy-instructions-text" id="banana-instructions">
+                            Let's make banana peel fertilizer! First, collect banana peels.
+                        </div>
+                    </div>
+                    
+                    <div class="fertilizer-content" id="banana-content">
+                        <!-- Step 1: Collect banana peels -->
+                        <div class="step-content" data-step="0">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="peels" data-item="peel1">
+                                    <div class="ingredient-emoji">🍌</div>
+                                    <div class="ingredient-name">Peel 1</div>
+                                </div>
+                                <div class="ingredient" data-type="peels" data-item="peel2">
+                                    <div class="ingredient-emoji">🍌</div>
+                                    <div class="ingredient-name">Peel 2</div>
+                                </div>
+                                <div class="ingredient" data-type="peels" data-item="peel3">
+                                    <div class="ingredient-emoji">🍌</div>
+                                    <div class="ingredient-name">Peel 3</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="banana-container">
+                                    <div style="font-size: 40px; opacity: 0.3;">🪣</div>
+                                    <div style="font-size: 14px; color: #666;">Container</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="banana-add-peels" disabled>
+                                    <span>➕</span>
+                                    <span>Add Peels</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2: Cut peels -->
+                        <div class="step-content" data-step="1" style="display: none;">
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="banana-cutting">
+                                    <div style="font-size: 40px;">🍌🍌🍌</div>
+                                    <div style="font-size: 14px; color: #666;">Whole Peels</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="banana-cut">
+                                    <span>🔪</span>
+                                    <span>Cut Peels</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3: Soak in water -->
+                        <div class="step-content" data-step="2" style="display: none;">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="water" data-item="water">
+                                    <div class="ingredient-emoji">💧</div>
+                                    <div class="ingredient-name">Water</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="banana-soak">
+                                    <div style="font-size: 40px;">🍌🍌🍌</div>
+                                    <div style="font-size: 14px; color: #666;">Cut Peels</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="banana-add-water" disabled>
+                                    <span>💧</span>
+                                    <span>Add Water</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4: Wait for soaking -->
+                        <div class="step-content" data-step="3" style="display: none;">
+                            <div class="wait-timer">
+                                <div class="wait-timer-text">Soaking banana peels...</div>
+                                <div class="wait-progress">
+                                    <div class="wait-progress-bar" id="banana-wait-progress"></div>
+                                </div>
+                                <div style="margin-top: 10px; font-size: 14px;" id="banana-wait-time">5 seconds</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 5: Blend and mix -->
+                        <div class="step-content" data-step="4" style="display: none;">
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="banana-blend">
+                                    <div style="font-size: 40px;">🍌💧</div>
+                                    <div style="font-size: 14px; color: #666;">Soaked Peels</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="banana-blend">
+                                    <span>🔄</span>
+                                    <span>Blend</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 6: Final product -->
+                        <div class="step-content" data-step="5" style="display: none;">
+                            <div class="fertilizer-result">
+                                <div class="result-emoji">🌿</div>
+                                <div class="result-text">Banana Peel Fertilizer Ready!</div>
+                                <div style="font-size: 14px; margin-top: 5px;">Rich in potassium for flowering and fruiting</div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="banana-collect">
+                                    <span>✅</span>
+                                    <span>Collect Fertilizer</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Green Manure -->
+                <div class="fertilizer-type">
+                    <div class="fertilizer-title">
+                        <span>🌿</span>
+                        <span>Green Manure</span>
+                    </div>
+                    
+                    <div class="step-indicator" id="green-steps">
+                        <div class="step-dot active" data-step="0" data-fertilizer="green">1</div>
+                        <div class="step-dot" data-step="1" data-fertilizer="green">2</div>
+                        <div class="step-dot" data-step="2" data-fertilizer="green">3</div>
+                        <div class="step-dot" data-step="3" data-fertilizer="green">4</div>
+                        <div class="step-dot" data-step="4" data-fertilizer="green">5</div>
+                    </div>
+                    
+                    <div class="buddy-instructions">
+                        <div class="buddy-instructions-text" id="green-instructions">
+                            Let's make green manure! First, select cover crop seeds.
+                        </div>
+                    </div>
+                    
+                    <div class="fertilizer-content" id="green-content">
+                        <!-- Step 1: Select cover crop seeds -->
+                        <div class="step-content" data-step="0">
+                            <div class="ingredients-container">
+                                <div class="ingredient" data-type="seeds" data-item="clover">
+                                    <div class="ingredient-emoji">🌱</div>
+                                    <div class="ingredient-name">Clover</div>
+                                </div>
+                                <div class="ingredient" data-type="seeds" data-item="alfalfa">
+                                    <div class="ingredient-emoji">🌿</div>
+                                    <div class="ingredient-name">Alfalfa</div>
+                                </div>
+                                <div class="ingredient" data-type="seeds" data-item="vetch">
+                                    <div class="ingredient-emoji">🌾</div>
+                                    <div class="ingredient-name">Vetch</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="green-bed">
+                                    <div style="font-size: 40px; opacity: 0.3;">🌾</div>
+                                    <div style="font-size: 14px; color: #666;">Empty Garden Bed</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="green-add-seeds" disabled>
+                                    <span>➕</span>
+                                    <span>Sow Seeds</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 2: Wait for growth -->
+                        <div class="step-content" data-step="1" style="display: none;">
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="green-growing">
+                                    <div style="font-size: 40px;">🌱🌿🌾</div>
+                                    <div style="font-size: 14px; color: #666;">Cover Crops Growing</div>
+                                </div>
+                            </div>
+                            
+                            <div class="wait-timer">
+                                <div class="wait-timer-text">Waiting for plants to grow...</div>
+                                <div class="wait-progress">
+                                    <div class="wait-progress-bar" id="green-wait-progress"></div>
+                                </div>
+                                <div style="margin-top: 10px; font-size: 14px;" id="green-wait-time">8 seconds</div>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 3: Cut down plants -->
+                        <div class="step-content" data-step="2" style="display: none;">
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="green-mature">
+                                    <div style="font-size: 40px;">🌿🌿🌿</div>
+                                    <div style="font-size: 14px; color: #666;">Mature Cover Crops</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="green-cut">
+                                    <span>🔪</span>
+                                    <span>Cut Down</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 4: Till into soil -->
+                        <div class="step-content" data-step="3" style="display: none;">
+                            <div class="mixing-container">
+                                <div class="mixing-content" id="green-cutting">
+                                    <div style="font-size: 40px;">🌿🌿🌿</div>
+                                    <div style="font-size: 14px; color: #666;">Cut Cover Crops</div>
+                                </div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="green-till">
+                                    <span>🔄</span>
+                                    <span>Till Into Soil</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Step 5: Final result -->
+                        <div class="step-content" data-step="4" style="display: none;">
+                            <div class="fertilizer-result">
+                                <div class="result-emoji">🌱</div>
+                                <div class="result-text">Green Manure Ready!</div>
+                                <div style="font-size: 14px; margin-top: 5px;">Soil enriched with organic matter</div>
+                            </div>
+                            
+                            <div class="action-buttons">
+                                <button class="action-button" id="green-ready">
+                                    <span>✅</span>
+                                    <span>Soil Ready</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced Game State
+        let gameState = {
+            plots: Array(9).fill(null).map((_, i) => ({
+                id: i,
+                crop: null,
+                stage: 0,
+                planted: null,
+                requirements: {
+                    water: { needed: 0, completed: 0 },
+                    fertilizer: { needed: 0, completed: 0 },
+                    pest: { needed: 0, completed: 0 }
+                },
+                stageStartTime: null,
+                health: 100,
+                timerActive: false
+            })),
+            resources: {
+                water: 100,
+                soil: 100,
+                coins: 100
+            },
+            selectedPlot: null,
+            selectedAction: null,
+            currentCrop: null,
+            season: 'spring',
+            lastSave: Date.now()
+        };
+
+        // Fertilizer making state
+        let fertilizerState = {
+            compost: {
+                currentStep: 0,
+                selectedScraps: [],
+                selectedYard: [],
+                completed: false
+            },
+            vermi: {
+                currentStep: 0,
+                selectedBin: [],
+                selectedBedding: [],
+                selectedFood: [],
+                selectedWater: [],
+                completed: false
+            },
+            banana: {
+                currentStep: 0,
+                selectedPeels: [],
+                selectedWater: [],
+                completed: false
+            },
+            green: {
+                currentStep: 0,
+                selectedSeeds: [],
+                completed: false
+            }
+        };
+
+        // Crop definitions with 15-20 minute cycles
+        const crops = {
+            tomato: {
+                name: "🍅 Tomato",
+                emoji: "🍅",
+                totalTime: 18, // 18 minutes total
+                value: 80,
+                stages: [
+                    { 
+                        name: "🌱 Sprouting", 
+                        duration: 3, // 3 minutes
+                        emoji: "🌱",
+                        requirements: { water: 2, fertilizer: 1, pest: 0 }
+                    },
+                    { 
+                        name: "🌿 Growing", 
+                        duration: 4, // 4 minutes
+                        emoji: "🌿",
+                        requirements: { water: 3, fertilizer: 2, pest: 1 }
+                    },
+                    { 
+                        name: "🌸 Flowering", 
+                        duration: 5, // 5 minutes
+                        emoji: "🌸",
+                        requirements: { water: 3, fertilizer: 2, pest: 1 }
+                    },
+                    { 
+                        name: "🟢 Fruit Development", 
+                        duration: 4, // 4 minutes
+                        emoji: "🔴",
+                        requirements: { water: 2, fertilizer: 1, pest: 1 }
+                    },
+                    { 
+                        name: "🍅 Ripe Tomatoes", 
+                        duration: 2, // 2 minutes
+                        emoji: "🍅",
+                        requirements: { water: 1, fertilizer: 0, pest: 0 }
+                    }
+                ],
+                irrigationMethods: [
+                    {
+                        name: "Drip Irrigation",
+                        icon: "💧",
+                        description: "Water-efficient, targets roots directly",
+                        efficiency: "90%"
+                    },
+                    {
+                        name: "Mulch System",
+                        icon: "🍂",
+                        description: "Retains moisture, reduces evaporation",
+                        efficiency: "75%"
+                    },
+                    {
+                        name: "Rainwater Collection",
+                        icon: "🌧️",
+                        description: "Sustainable water source",
+                        efficiency: "100%"
+                    }
+                ]
+            },
+            corn: {
+                name: "🌽 Corn",
+                emoji: "🌽",
+                totalTime: 16, // 16 minutes total
+                value: 70,
+                stages: [
+                    { 
+                        name: "🌱 Germination", 
+                        duration: 2,
+                        emoji: "🌱",
+                        requirements: { water: 1, fertilizer: 1, pest: 0 }
+                    },
+                    { 
+                        name: "🌿 Seedling", 
+                        duration: 4,
+                        emoji: "🌿",
+                        requirements: { water: 2, fertilizer: 2, pest: 1 }
+                    },
+                    { 
+                        name: "🌾 Vegetative", 
+                        duration: 5,
+                        emoji: "🌾",
+                        requirements: { water: 4, fertilizer: 2, pest: 1 }
+                    },
+                    { 
+                        name: "🌽 Tasseling", 
+                        duration: 3,
+                        emoji: "🌽",
+                        requirements: { water: 2, fertilizer: 1, pest: 1 }
+                    },
+                    { 
+                        name: "🌽 Mature Corn", 
+                        duration: 2,
+                        emoji: "🌽",
+                        requirements: { water: 1, fertilizer: 0, pest: 0 }
+                    }
+                ],
+                irrigationMethods: [
+                    {
+                        name: "Center Pivot",
+                        icon: "🎯",
+                        description: "Efficient for large areas",
+                        efficiency: "85%"
+                    },
+                    {
+                        name: "Furrow Irrigation",
+                        icon: "〰️",
+                        description: "Traditional water channels",
+                        efficiency: "65%"
+                    },
+                    {
+                        name: "Smart Sensors",
+                        icon: "📡",
+                        description: "Moisture-based watering",
+                        efficiency: "95%"
+                    }
+                ]
+            },
+            carrot: {
+                name: "🥕 Carrot",
+                emoji: "🥕",
+                totalTime: 15, // 15 minutes total
+                value: 60,
+                stages: [
+                    { 
+                        name: "🌱 Sprouting", 
+                        duration: 3,
+                        emoji: "🌱",
+                        requirements: { water: 2, fertilizer: 1, pest: 0 }
+                    },
+                    { 
+                        name: "🌿 Leaf Growth", 
+                        duration: 4,
+                        emoji: "🌿",
+                        requirements: { water: 2, fertilizer: 2, pest: 1 }
+                    },
+                    { 
+                        name: "🥕 Root Formation", 
+                        duration: 5,
+                        emoji: "🧡",
+                        requirements: { water: 3, fertilizer: 1, pest: 1 }
+                    },
+                    { 
+                        name: "🥕 Mature Carrots", 
+                        duration: 3,
+                        emoji: "🥕",
+                        requirements: { water: 1, fertilizer: 0, pest: 0 }
+                    }
+                ],
+                irrigationMethods: [
+                    {
+                        name: "Subsurface Drip",
+                        icon: "⬇️",
+                        description: "Deep root watering",
+                        efficiency: "90%"
+                    },
+                    {
+                        name: "Soaker Hose",
+                        icon: "🐍",
+                        description: "Gentle, consistent watering",
+                        efficiency: "80%"
+                    },
+                    {
+                        name: "Micro-Sprinklers",
+                        icon: "💦",
+                        description: "Fine mist irrigation",
+                        efficiency: "75%"
+                    }
+                ]
+            },
+            pepper: {
+                name: "🌶️ Pepper",
+                emoji: "🌶️",
+                totalTime: 20, // 20 minutes total
+                value: 90,
+                stages: [
+                    { 
+                        name: "🌱 Germination", 
+                        duration: 4,
+                        emoji: "🌱",
+                        requirements: { water: 2, fertilizer: 2, pest: 0 }
+                    },
+                    { 
+                        name: "🌿 Vegetative", 
+                        duration: 5,
+                        emoji: "🌿",
+                        requirements: { water: 3, fertilizer: 3, pest: 1 }
+                    },
+                    { 
+                        name: "🌸 Flowering", 
+                        duration: 4,
+                        emoji: "🌸",
+                        requirements: { water: 3, fertilizer: 2, pest: 2 }
+                    },
+                    { 
+                        name: "🟢 Fruit Setting", 
+                        duration: 4,
+                        emoji: "🟢",
+                        requirements: { water: 2, fertilizer: 1, pest: 1 }
+                    },
+                    { 
+                        name: "🌶️ Ripe Peppers", 
+                        duration: 3,
+                        emoji: "🌶️",
+                        requirements: { water: 1, fertilizer: 0, pest: 1 }
+                    }
+                ],
+                irrigationMethods: [
+                    {
+                        name: "Precision Drip",
+                        icon: "🎯",
+                        description: "Controlled water delivery",
+                        efficiency: "95%"
+                    },
+                    {
+                        name: "Greenhouse System",
+                        icon: "🏠",
+                        description: "Climate-controlled irrigation",
+                        efficiency: "98%"
+                    },
+                    {
+                        name: "Hydroponic Setup",
+                        icon: "🧪",
+                        description: "Nutrient water solution",
+                        efficiency: "100%"
+                    }
+                ]
+            },
+            lettuce: {
+                name: "🥬 Lettuce",
+                emoji: "🥬",
+                totalTime: 12, // 12 minutes total
+                value: 50,
+                stages: [
+                    { 
+                        name: "🌱 Sprouting", 
+                        duration: 2,
+                        emoji: "🌱",
+                        requirements: { water: 1, fertilizer: 1, pest: 0 }
+                    },
+                    { 
+                        name: "🌿 Young Leaves", 
+                        duration: 4,
+                        emoji: "🌿",
+                        requirements: { water: 2, fertilizer: 1, pest: 1 }
+                    },
+                    { 
+                        name: "🥬 Head Formation", 
+                        duration: 4,
+                        emoji: "🥬",
+                        requirements: { water: 3, fertilizer: 1, pest: 1 }
+                    },
+                    { 
+                        name: "🥬 Ready Harvest", 
+                        duration: 2,
+                        emoji: "🥬",
+                        requirements: { water: 1, fertilizer: 0, pest: 0 }
+                    }
+                ],
+                irrigationMethods: [
+                    {
+                        name: "Mist System",
+                        icon: "🌫️",
+                        description: "Gentle leaf hydration",
+                        efficiency: "85%"
+                    },
+                    {
+                        name: "Flood & Drain",
+                        icon: "🌊",
+                        description: "Periodic root flooding",
+                        efficiency: "80%"
+                    },
+                    {
+                        name: "Capillary Mat",
+                        icon: "🧽",
+                        description: "Bottom-up watering",
+                        efficiency: "90%"
+                    }
+                ]
+            }
+        };
+
+        // Initialize game
+        function initGame() {
+            loadGameState();
+            showLoadingScreen();
+            setTimeout(() => {
+                createFarmPlots();
+                createParticles();
+                updateDisplay();
+                startGameLoop();
+                hideLoadingScreen();
+                sendBuddyMessage("🌱 Ready to start sustainable farming! Click any plot to choose your first crop.");
+            }, 3000);
+        }
+
+        // Save and Load Game State
+        function saveGameState() {
+            try {
+                const saveData = {
+                    plots: gameState.plots,
+                    resources: gameState.resources,
+                    currentCrop: gameState.currentCrop,
+                    season: gameState.season,
+                    lastSave: Date.now()
+                };
+                document.cookie = `sustainableFarmSave=${JSON.stringify(saveData)}; expires=${new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toUTCString()}; path=/`;
+                gameState.lastSave = Date.now();
+            } catch (e) {
+                console.error('Failed to save game:', e);
+            }
+        }
+
+        function loadGameState() {
+            try {
+                const cookies = document.cookie.split(';');
+                const saveCookie = cookies.find(cookie => cookie.trim().startsWith('sustainableFarmSave='));
+                if (saveCookie) {
+                    const saveData = JSON.parse(saveCookie.split('=')[1]);
+                    gameState.plots = saveData.plots || gameState.plots;
+                    gameState.resources = saveData.resources || gameState.resources;
+                    gameState.currentCrop = saveData.currentCrop || null;
+                    gameState.season = saveData.season || 'spring';
+                    
+                    // Restore stage start times based on elapsed time
+                    const timeSinceSave = (Date.now() - saveData.lastSave) / 1000 / 60; // minutes
+                    gameState.plots.forEach(plot => {
+                        if (plot.crop && plot.stageStartTime) {
+                            plot.stageStartTime = Date.now() - (timeSinceSave * 60 * 1000);
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error('Failed to load game:', e);
+            }
+        }
+
+        // Loading screen functions
+        function showLoadingScreen() {
+            const loadingScreen = document.getElementById('loadingScreen');
+            const progress = document.getElementById('loadingProgress');
+            
+            let currentProgress = 0;
+            const interval = setInterval(() => {
+                currentProgress += Math.random() * 10;
+                if (currentProgress >= 100) {
+                    currentProgress = 100;
+                    clearInterval(interval);
+                }
+                progress.style.width = currentProgress + '%';
+            }, 100);
+        }
+
+        function hideLoadingScreen() {
+            const loadingScreen = document.getElementById('loadingScreen');
+            const gameScreen = document.getElementById('gameScreen');
+            
+            loadingScreen.style.opacity = '0';
+            setTimeout(() => {
+                loadingScreen.style.display = 'none';
+                gameScreen.style.display = 'flex';
+            }, 500);
+        }
+
+        // Create farm plots
+        function createFarmPlots() {
+            const farmGrid = document.getElementById('farmGrid');
+            farmGrid.innerHTML = '';
+            
+            for (let i = 0; i < 9; i++) {
+                const plotCell = document.createElement('div');
+                plotCell.className = 'plot-cell';
+                plotCell.id = `plot-${i}`;
+                
+                // Add empty plot indicator
+                plotCell.innerHTML = '🌱';
+                plotCell.style.opacity = '0.3';
+                
+                // Add click event listener
+                plotCell.addEventListener('click', function() {
+                    if (gameState.selectedAction) {
+                        executeAction(i, gameState.selectedAction);
+                        gameState.selectedAction = null;
+                        document.querySelectorAll('.action-btn').forEach(btn => {
+                            btn.classList.remove('selected');
+                        });
+                    } else {
+                        selectPlot(i);
+                    }
+                });
+                
+                farmGrid.appendChild(plotCell);
+            }
+        }
+
+        // Create floating particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.width = particle.style.height = Math.random() * 10 + 5 + 'px';
+                particle.style.animationDuration = Math.random() * 20 + 10 + 's';
+                particle.style.animationDelay = Math.random() * 20 + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        // Select plot
+        function selectPlot(plotId) {
+            gameState.selectedPlot = plotId;
+            const plot = gameState.plots[plotId];
+            
+            // Update visual selection
+            document.querySelectorAll('.plot-cell').forEach(cell => {
+                cell.classList.remove('selected');
+            });
+            document.getElementById(`plot-${plotId}`).classList.add('selected');
+            
+            if (!plot.crop) {
+                showCropSelection();
+            } else {
+                updateCurrentCropDisplay(plot.crop);
+                updateRequirementsDisplay(plot);
+                updateIrrigationInfo(plot.crop);
+                
+                const crop = crops[plot.crop];
+                const stage = crop.stages[plot.stage];
+                sendBuddyMessage(`🌱 Your ${crop.name} is in ${stage.name} stage. Check the requirements to help it grow!`);
+            }
+        }
+
+        // Show crop selection modal
+        function showCropSelection() {
+            const modal = document.getElementById('cropModal');
+            const optionsContainer = document.getElementById('cropOptions');
+            
+            optionsContainer.innerHTML = '';
+            
+            Object.keys(crops).forEach(cropKey => {
+                const crop = crops[cropKey];
+                const option = document.createElement('div');
+                option.className = 'crop-option';
+                option.onclick = () => {
+                    plantCrop(cropKey);
+                    closeCropModal();
+                };
+                
+                option.innerHTML = `
+                    <div class="crop-option-emoji">${crop.emoji}</div>
+                    <div class="crop-option-name">${crop.name}</div>
+                    <div class="crop-option-time">${crop.totalTime} min</div>
+                `;
+                
+                optionsContainer.appendChild(option);
+            });
+            
+            modal.classList.add('active');
+        }
+
+        // Close crop selection modal
+        function closeCropModal() {
+            document.getElementById('cropModal').classList.remove('active');
+        }
+
+        // Show interactive fertilizer guide modal
+        function showFertilizerGuide() {
+            document.getElementById('fertilizerModal').classList.add('active');
+            sendBuddyMessage("🌿 Let's learn how to make organic fertilizers interactively! Choose a fertilizer type to begin.");
+            
+            // Reset fertilizer states
+            resetFertilizerStates();
+            
+            // Initialize fertilizer interactions
+            initFertilizerInteractions();
+        }
+
+        // Close fertilizer guide modal
+        function closeFertilizerModal() {
+            document.getElementById('fertilizerModal').classList.remove('active');
+        }
+
+        // Reset fertilizer states
+        function resetFertilizerStates() {
+            fertilizerState = {
+                compost: {
+                    currentStep: 0,
+                    selectedScraps: [],
+                    selectedYard: [],
+                    completed: false
+                },
+                vermi: {
+                    currentStep: 0,
+                    selectedBin: [],
+                    selectedBedding: [],
+                    selectedFood: [],
+                    selectedWater: [],
+                    completed: false
+                },
+                banana: {
+                    currentStep: 0,
+                    selectedPeels: [],
+                    selectedWater: [],
+                    completed: false
+                },
+                green: {
+                    currentStep: 0,
+                    selectedSeeds: [],
+                    completed: false
+                }
+            };
+            
+            // Reset all step indicators
+            document.querySelectorAll('.step-dot').forEach(dot => {
+                dot.classList.remove('active', 'completed');
+            });
+            
+            // Reset all step contents
+            document.querySelectorAll('.step-content').forEach(content => {
+                content.style.display = 'none';
+            });
+            
+            // Show first step for each fertilizer type
+            document.querySelectorAll('.step-content[data-step="0"]').forEach(content => {
+                content.style.display = 'block';
+            });
+            
+            // Reset first step indicator for each fertilizer type
+            document.querySelectorAll('.step-indicator').forEach(indicator => {
+                indicator.querySelector('.step-dot').classList.add('active');
+            });
+        }
+
+        // Initialize fertilizer interactions
+        function initFertilizerInteractions() {
+            // Initialize step dot clicks for navigation
+            document.querySelectorAll('.step-dot').forEach(dot => {
+                dot.addEventListener('click', function() {
+                    const fertilizerType = this.dataset.fertilizer;
+                    const step = parseInt(this.dataset.step);
+                    navigateToStep(fertilizerType, step);
+                });
+            });
+            
+            // Composting interactions
+            initCompostingInteractions();
+            
+            // Vermicomposting interactions
+            initVermicompostingInteractions();
+            
+            // Banana peel fertilizer interactions
+            initBananaFertilizerInteractions();
+            
+            // Green manure interactions
+            initGreenManureInteractions();
+        }
+
+        // Navigate to specific step
+        function navigateToStep(fertilizerType, step) {
+            // Get current state
+            const state = fertilizerState[fertilizerType];
+            const currentStep = state.currentStep;
+            
+            // Update step indicators
+            const stepDots = document.querySelectorAll(`#${fertilizerType}-steps .step-dot`);
+            
+            // Remove active class from current step
+            stepDots[currentStep].classList.remove('active');
+            
+            // Hide current step content
+            document.querySelector(`#${fertilizerType}-content .step-content[data-step="${currentStep}"]`).style.display = 'none';
+            
+            // Update current step
+            state.currentStep = step;
+            
+            // Show new step content
+            document.querySelector(`#${fertilizerType}-content .step-content[data-step="${step}"]`).style.display = 'block';
+            
+            // Update step indicators
+            stepDots.forEach((dot, index) => {
+                dot.classList.remove('active', 'completed');
+                if (index < step) {
+                    dot.classList.add('completed');
+                } else if (index === step) {
+                    dot.classList.add('active');
+                }
+            });
+            
+            // Update instructions
+            updateFertilizerInstructions(fertilizerType, step);
+        }
+
+        // Update fertilizer instructions
+        function updateFertilizerInstructions(fertilizerType, step) {
+            const instructions = document.getElementById(`${fertilizerType}-instructions`);
+            
+            const stepInstructions = {
+                compost: [
+                    "Let's make compost! First, select kitchen scraps to add to your compost bin.",
+                    "Great! Now add yard waste like grass clippings and leaves.",
+                    "Perfect! Now let's layer the materials properly.",
+                    "Now we wait for decomposition to happen. This takes time in real life!",
+                    "Excellent! Your compost is ready to use!"
+                ],
+                vermi: [
+                    "Let's make vermicompost! First, get your worm bin and worms ready.",
+                    "Great! Now add bedding material like shredded newspaper or coconut coir.",
+                    "Perfect! Now feed your worms with kitchen scraps.",
+                    "Excellent! Keep the bin moist but not wet.",
+                    "Fantastic! Your worm castings are ready to harvest!"
+                ],
+                banana: [
+                    "Let's make banana peel fertilizer! First, collect banana peels.",
+                    "Great! Now cut the peels into smaller pieces.",
+                    "Perfect! Now soak the peels in water.",
+                    "Now we wait for the peels to soak and release nutrients.",
+                    "Excellent! Blend the mixture to create your fertilizer!",
+                    "Perfect! Your banana peel fertilizer is ready!"
+                ],
+                green: [
+                    "Let's make green manure! First, select cover crop seeds to plant.",
+                    "Great! Now we wait for the cover crops to grow.",
+                    "Perfect! Now cut down the mature cover crops.",
+                    "Excellent! Now till the cuttings into the soil.",
+                    "Fantastic! Your green manure is ready and your soil is enriched!"
+                ]
+            };
+            
+            if (instructions && stepInstructions[fertilizerType] && stepInstructions[fertilizerType][step]) {
+                instructions.textContent = stepInstructions[fertilizerType][step];
+            }
+        }
+
+        // Composting interactions
+        function initCompostingInteractions() {
+            // Select scraps
+            document.querySelectorAll('[data-type="scraps"]').forEach(ingredient => {
+                ingredient.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const item = this.dataset.item;
+                    
+                    if (this.classList.contains('selected')) {
+                        fertilizerState.compost.selectedScraps.push(item);
+                    } else {
+                        fertilizerState.compost.selectedScraps = fertilizerState.compost.selectedScraps.filter(i => i !== item);
+                    }
+                    
+                    // Enable/disable add scraps button
+                    const addBtn = document.getElementById('compost-add-scraps');
+                    addBtn.disabled = fertilizerState.compost.selectedScraps.length === 0;
+                });
+            });
+            
+            // Add scraps button
+            document.getElementById('compost-add-scraps').addEventListener('click', function() {
+                // Update compost bin
+                const bin = document.getElementById('compost-bin');
+                bin.innerHTML = `
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍎</div>
+                    <div class="mixing-item">☕</div>
+                    <div class="mixing-item">🥬</div>
+                    <div style="font-size: 14px; color: #666;">Compost Bin</div>
+                `;
+                
+                // Move to next step
+                nextCompostStep();
+            });
+            
+            // Select yard waste
+            document.querySelectorAll('[data-type="yard"]').forEach(ingredient => {
+                ingredient.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const item = this.dataset.item;
+                    
+                    if (this.classList.contains('selected')) {
+                        fertilizerState.compost.selectedYard.push(item);
+                    } else {
+                        fertilizerState.compost.selectedYard = fertilizerState.compost.selectedYard.filter(i => i !== item);
+                    }
+                    
+                    // Enable/disable add yard button
+                    const addBtn = document.getElementById('compost-add-yard');
+                    addBtn.disabled = fertilizerState.compost.selectedYard.length === 0;
+                });
+            });
+            
+            // Add yard waste button
+            document.getElementById('compost-add-yard').addEventListener('click', function() {
+                // Update compost bin
+                const bin = document.getElementById('compost-bin-yard');
+                bin.innerHTML = `
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍎</div>
+                    <div class="mixing-item">☕</div>
+                    <div class="mixing-item">🥬</div>
+                    <div class="mixing-item">🌿</div>
+                    <div class="mixing-item">🍂</div>
+                    <div class="mixing-item">🌱</div>
+                    <div style="font-size: 14px; color: #666;">Compost Bin</div>
+                `;
+                
+                // Move to next step
+                nextCompostStep();
+            });
+            
+            // Layer materials button
+            document.getElementById('compost-layer').addEventListener('click', function() {
+                // Show layered materials
+                const bin = document.querySelector('[data-step="2"] .mixing-container .mixing-content');
+                bin.innerHTML = `
+                    <div style="font-size: 40px; margin-bottom: 10px;">🍌🍎☕🥬</div>
+                    <div style="font-size: 40px; margin-bottom: 10px;">🌿🍂🌱</div>
+                    <div style="font-size: 14px; color: #666;">Layered Materials</div>
+                `;
+                
+                // Move to next step
+                nextCompostStep();
+            });
+            
+            // Collect compost button
+            document.getElementById('compost-collect').addEventListener('click', function() {
+                fertilizerState.compost.completed = true;
+                sendBuddyMessage("🌿 Great job! You've successfully made compost. This will improve your soil structure and provide slow-release nutrients!");
+                
+                // Reset this fertilizer type
+                setTimeout(() => {
+                    resetCompost();
+                }, 3000);
+            });
+        }
+
+        // Move to next compost step
+        function nextCompostStep() {
+            const currentStep = fertilizerState.compost.currentStep;
+            const maxStep = 4; // Maximum step index for compost
+            
+            if (currentStep < maxStep) {
+                // Move to next step
+                navigateToStep('compost', currentStep + 1);
+                
+                // Start timer if needed
+                if (currentStep + 1 === 3) {
+                    startCompostTimer();
+                }
+            }
+        }
+
+        // Start compost timer
+        function startCompostTimer() {
+            let timeLeft = 10;
+            const timerElement = document.getElementById('compost-wait-time');
+            const progressBar = document.getElementById('compost-wait-progress');
+            
+            const interval = setInterval(() => {
+                timeLeft--;
+                timerElement.textContent = `${timeLeft} seconds`;
+                progressBar.style.width = `${((10 - timeLeft) / 10) * 100}%`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    nextCompostStep();
+                }
+            }, 1000);
+        }
+
+        // Reset compost
+        function resetCompost() {
+            fertilizerState.compost = {
+                currentStep: 0,
+                selectedScraps: [],
+                selectedYard: [],
+                completed: false
+            };
+            
+            // Reset UI
+            document.querySelectorAll('#compost-steps .step-dot').forEach((dot, index) => {
+                dot.classList.remove('active', 'completed');
+                if (index === 0) dot.classList.add('active');
+            });
+            
+            document.querySelectorAll('#compost-content .step-content').forEach((content, index) => {
+                content.style.display = index === 0 ? 'block' : 'none';
+            });
+            
+            // Reset selections
+            document.querySelectorAll('#compost-content .ingredient').forEach(ingredient => {
+                ingredient.classList.remove('selected');
+            });
+            
+            // Reset buttons
+            document.getElementById('compost-add-scraps').disabled = true;
+            document.getElementById('compost-add-yard').disabled = true;
+            
+            // Reset bin
+            document.getElementById('compost-bin').innerHTML = `
+                <div style="font-size: 40px; opacity: 0.3;">🗑️</div>
+                <div style="font-size: 14px; color: #666;">Compost Bin</div>
+            `;
+            
+            // Reset instructions
+            updateFertilizerInstructions('compost', 0);
+        }
+
+        // Vermicomposting interactions
+        function initVermicompostingInteractions() {
+            // Select bin
+            document.querySelectorAll('[data-type="bin"]').forEach(ingredient => {
+                ingredient.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const item = this.dataset.item;
+                    
+                    if (this.classList.contains('selected')) {
+                        fertilizerState.vermi.selectedBin.push(item);
+                    } else {
+                        fertilizerState.vermi.selectedBin = fertilizerState.vermi.selectedBin.filter(i => i !== item);
+                    }
+                    
+                    // Enable/disable setup bin button
+                    const setupBtn = document.getElementById('vermi-setup-bin');
+                    setupBtn.disabled = fertilizerState.vermi.selectedBin.length === 0;
+                });
+            });
+            
+            // Setup bin button
+            document.getElementById('vermi-setup-bin').addEventListener('click', function() {
+                // Update worm bin
+                const bin = document.getElementById('worm-bin');
+                bin.innerHTML = `
+                    <div class="mixing-item">📦</div>
+                    <div class="mixing-item">🐛</div>
+                    <div style="font-size: 14px; color: #666;">Worm Bin</div>
+                `;
+                
+                // Move to next step
+                nextVermiStep();
+            });
+            
+            // Select bedding
+            document.querySelectorAll('[data-type="bedding"]').forEach(ingredient => {
+                ingredient.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const item = this.dataset.item;
+                    
+                    if (this.classList.contains('selected')) {
+                        fertilizerState.vermi.selectedBedding.push(item);
+                    } else {
+                        fertilizerState.vermi.selectedBedding = fertilizerState.vermi.selectedBedding.filter(i => i !== item);
+                    }
+                    
+                    // Enable/disable add bedding button
+                    const addBtn = document.getElementById('vermi-add-bedding');
+                    addBtn.disabled = fertilizerState.vermi.selectedBedding.length === 0;
+                });
+            });
+            
+            // Add bedding button
+            document.getElementById('vermi-add-bedding').addEventListener('click', function() {
+                // Update worm bin
+                const bin = document.getElementById('worm-bin-bedding');
+                bin.innerHTML = `
+                    <div class="mixing-item">📦</div>
+                    <div class="mixing-item">🐛</div>
+                    <div class="mixing-item">📰</div>
+                    <div style="font-size: 14px; color: #666;">Worm Bin</div>
+                `;
+                
+                // Move to next step
+                nextVermiStep();
+            });
+            
+            // Select food
+            document.querySelectorAll('[data-type="food"]').forEach(ingredient => {
+                ingredient.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const item = this.dataset.item;
+                    
+                    if (this.classList.contains('selected')) {
+                        fertilizerState.vermi.selectedFood.push(item);
+                    } else {
+                        fertilizerState.vermi.selectedFood = fertilizerState.vermi.selectedFood.filter(i => i !== item);
+                    }
+                    
+                    // Enable/disable feed worms button
+                    const feedBtn = document.getElementById('vermi-feed-worms');
+                    feedBtn.disabled = fertilizerState.vermi.selectedFood.length === 0;
+                });
+            });
+            
+            // Feed worms button
+            document.getElementById('vermi-feed-worms').addEventListener('click', function() {
+                // Update worm bin
+                const bin = document.getElementById('worm-bin-food');
+                bin.innerHTML = `
+                    <div class="mixing-item">📦</div>
+                    <div class="mixing-item">🐛</div>
+                    <div class="mixing-item">📰</div>
+                    <div class="mixing-item">🍌</div>
+                    <div style="font-size: 14px; color: #666;">Worm Bin</div>
+                `;
+                
+                // Move to next step
+                nextVermiStep();
+            });
+            
+            // Add water button
+            document.getElementById('vermi-add-water').addEventListener('click', function() {
+                // Update worm bin
+                const bin = document.getElementById('worm-bin-water');
+                bin.innerHTML = `
+                    <div class="mixing-item">📦</div>
+                    <div class="mixing-item">🐛</div>
+                    <div class="mixing-item">📰</div>
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">💧</div>
+                    <div style="font-size: 14px; color: #666;">Worm Bin</div>
+                `;
+                
+                // Move to next step
+                nextVermiStep();
+            });
+            
+            // Harvest castings button
+            document.getElementById('vermi-harvest').addEventListener('click', function() {
+                fertilizerState.vermi.completed = true;
+                sendBuddyMessage("🌿 Excellent! You've successfully made vermicompost! Worm castings are rich in nutrients and beneficial microbes!");
+                
+                // Reset this fertilizer type
+                setTimeout(() => {
+                    resetVermi();
+                }, 3000);
+            });
+        }
+
+        // Move to next vermi step
+        function nextVermiStep() {
+            const currentStep = fertilizerState.vermi.currentStep;
+            const maxStep = 4; // Maximum step index for vermi
+            
+            if (currentStep < maxStep) {
+                // Move to next step
+                navigateToStep('vermi', currentStep + 1);
+            }
+        }
+
+        // Reset vermi
+        function resetVermi() {
+            fertilizerState.vermi = {
+                currentStep: 0,
+                selectedBin: [],
+                selectedBedding: [],
+                selectedFood: [],
+                selectedWater: [],
+                completed: false
+            };
+            
+            // Reset UI
+            document.querySelectorAll('#vermi-steps .step-dot').forEach((dot, index) => {
+                dot.classList.remove('active', 'completed');
+                if (index === 0) dot.classList.add('active');
+            });
+            
+            document.querySelectorAll('#vermi-content .step-content').forEach((content, index) => {
+                content.style.display = index === 0 ? 'block' : 'none';
+            });
+            
+            // Reset selections
+            document.querySelectorAll('#vermi-content .ingredient').forEach(ingredient => {
+                ingredient.classList.remove('selected');
+            });
+            
+            // Reset buttons
+            document.getElementById('vermi-setup-bin').disabled = true;
+            document.getElementById('vermi-add-bedding').disabled = true;
+            document.getElementById('vermi-feed-worms').disabled = true;
+            
+            // Reset bin
+            document.getElementById('worm-bin').innerHTML = `
+                <div style="font-size: 40px; opacity: 0.3;">📦</div>
+                <div style="font-size: 14px; color: #666;">Empty Worm Bin</div>
+            `;
+            
+            // Reset instructions
+            updateFertilizerInstructions('vermi', 0);
+        }
+
+        // Banana peel fertilizer interactions
+        function initBananaFertilizerInteractions() {
+            // Select peels
+            document.querySelectorAll('[data-type="peels"]').forEach(ingredient => {
+                ingredient.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const item = this.dataset.item;
+                    
+                    if (this.classList.contains('selected')) {
+                        fertilizerState.banana.selectedPeels.push(item);
+                    } else {
+                        fertilizerState.banana.selectedPeels = fertilizerState.banana.selectedPeels.filter(i => i !== item);
+                    }
+                    
+                    // Enable/disable add peels button
+                    const addBtn = document.getElementById('banana-add-peels');
+                    addBtn.disabled = fertilizerState.banana.selectedPeels.length === 0;
+                });
+            });
+            
+            // Add peels button
+            document.getElementById('banana-add-peels').addEventListener('click', function() {
+                // Update container
+                const container = document.getElementById('banana-container');
+                container.innerHTML = `
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍌</div>
+                    <div style="font-size: 14px; color: #666;">Container</div>
+                `;
+                
+                // Move to next step
+                nextBananaStep();
+            });
+            
+            // Cut peels button
+            document.getElementById('banana-cut').addEventListener('click', function() {
+                // Update cutting display
+                const cutting = document.getElementById('banana-cutting');
+                cutting.innerHTML = `
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍌</div>
+                    <div style="font-size: 14px; color: #666;">Cut Peels</div>
+                `;
+                
+                // Move to next step
+                nextBananaStep();
+            });
+            
+            // Add water button
+            document.getElementById('banana-add-water').addEventListener('click', function() {
+                // Update soak display
+                const soak = document.getElementById('banana-soak');
+                soak.innerHTML = `
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">💧</div>
+                    <div style="font-size: 14px; color: #666;">Soaking Peels</div>
+                `;
+                
+                // Move to next step
+                nextBananaStep();
+            });
+            
+            // Blend button
+            document.getElementById('banana-blend').addEventListener('click', function() {
+                // Update blend display
+                const blend = document.getElementById('banana-blend');
+                blend.innerHTML = `
+                    <div class="mixing-item">🍌</div>
+                    <div class="mixing-item">💧</div>
+                    <div style="font-size: 14px; color: #666;">Blended Mixture</div>
+                `;
+                
+                // Move to next step
+                nextBananaStep();
+            });
+            
+            // Collect fertilizer button
+            document.getElementById('banana-collect').addEventListener('click', function() {
+                fertilizerState.banana.completed = true;
+                sendBuddyMessage("🌿 Perfect! You've made banana peel fertilizer! This is rich in potassium and great for flowering plants!");
+                
+                // Reset this fertilizer type
+                setTimeout(() => {
+                    resetBanana();
+                }, 3000);
+            });
+        }
+
+        // Move to next banana step
+        function nextBananaStep() {
+            const currentStep = fertilizerState.banana.currentStep;
+            const maxStep = 5; // Maximum step index for banana
+            
+            if (currentStep < maxStep) {
+                // Move to next step
+                navigateToStep('banana', currentStep + 1);
+                
+                // Start timer if needed
+                if (currentStep + 1 === 3) {
+                    startBananaTimer();
+                }
+            }
+        }
+
+        // Start banana timer
+        function startBananaTimer() {
+            let timeLeft = 5;
+            const timerElement = document.getElementById('banana-wait-time');
+            const progressBar = document.getElementById('banana-wait-progress');
+            
+            const interval = setInterval(() => {
+                timeLeft--;
+                timerElement.textContent = `${timeLeft} seconds`;
+                progressBar.style.width = `${((5 - timeLeft) / 5) * 100}%`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    nextBananaStep();
+                }
+            }, 1000);
+        }
+
+        // Reset banana
+        function resetBanana() {
+            fertilizerState.banana = {
+                currentStep: 0,
+                selectedPeels: [],
+                selectedWater: [],
+                completed: false
+            };
+            
+            // Reset UI
+            document.querySelectorAll('#banana-steps .step-dot').forEach((dot, index) => {
+                dot.classList.remove('active', 'completed');
+                if (index === 0) dot.classList.add('active');
+            });
+            
+            document.querySelectorAll('#banana-content .step-content').forEach((content, index) => {
+                content.style.display = index === 0 ? 'block' : 'none';
+            });
+            
+            // Reset selections
+            document.querySelectorAll('#banana-content .ingredient').forEach(ingredient => {
+                ingredient.classList.remove('selected');
+            });
+            
+            // Reset buttons
+            document.getElementById('banana-add-peels').disabled = true;
+            
+            // Reset container
+            document.getElementById('banana-container').innerHTML = `
+                <div style="font-size: 40px; opacity: 0.3;">🪣</div>
+                <div style="font-size: 14px; color: #666;">Container</div>
+            `;
+            
+            // Reset instructions
+            updateFertilizerInstructions('banana', 0);
+        }
+
+        // Green manure interactions
+        function initGreenManureInteractions() {
+            // Select seeds
+            document.querySelectorAll('[data-type="seeds"]').forEach(ingredient => {
+                ingredient.addEventListener('click', function() {
+                    this.classList.toggle('selected');
+                    const item = this.dataset.item;
+                    
+                    if (this.classList.contains('selected')) {
+                        fertilizerState.green.selectedSeeds.push(item);
+                    } else {
+                        fertilizerState.green.selectedSeeds = fertilizerState.green.selectedSeeds.filter(i => i !== item);
+                    }
+                    
+                    // Enable/disable sow seeds button
+                    const sowBtn = document.getElementById('green-add-seeds');
+                    sowBtn.disabled = fertilizerState.green.selectedSeeds.length === 0;
+                });
+            });
+            
+            // Sow seeds button
+            document.getElementById('green-add-seeds').addEventListener('click', function() {
+                // Update garden bed
+                const bed = document.getElementById('green-bed');
+                bed.innerHTML = `
+                    <div class="mixing-item">🌱</div>
+                    <div class="mixing-item">🌿</div>
+                    <div class="mixing-item">🌾</div>
+                    <div style="font-size: 14px; color: #666;">Planted Seeds</div>
+                `;
+                
+                // Move to next step
+                nextGreenStep();
+            });
+            
+            // Cut down button
+            document.getElementById('green-cut').addEventListener('click', function() {
+                // Update mature display
+                const mature = document.getElementById('green-mature');
+                mature.innerHTML = `
+                    <div class="mixing-item">🌿</div>
+                    <div class="mixing-item">🌿</div>
+                    <div class="mixing-item">🌿</div>
+                    <div style="font-size: 14px; color: #666;">Cut Cover Crops</div>
+                `;
+                
+                // Move to next step
+                nextGreenStep();
+            });
+            
+            // Till into soil button
+            document.getElementById('green-till').addEventListener('click', function() {
+                // Update cutting display
+                const cutting = document.getElementById('green-cutting');
+                cutting.innerHTML = `
+                    <div class="mixing-item">🌿</div>
+                    <div class="mixing-item">🌿</div>
+                    <div class="mixing-item">🌿</div>
+                    <div style="font-size: 14px; color: #666;">Tilled Into Soil</div>
+                `;
+                
+                // Move to next step
+                nextGreenStep();
+            });
+            
+            // Soil ready button
+            document.getElementById('green-ready').addEventListener('click', function() {
+                fertilizerState.green.completed = true;
+                sendBuddyMessage("🌿 Excellent! You've successfully created green manure! This adds organic matter and fixes nitrogen in your soil!");
+                
+                // Reset this fertilizer type
+                setTimeout(() => {
+                    resetGreen();
+                }, 3000);
+            });
+        }
+
+        // Move to next green step
+        function nextGreenStep() {
+            const currentStep = fertilizerState.green.currentStep;
+            const maxStep = 4; // Maximum step index for green
+            
+            if (currentStep < maxStep) {
+                // Move to next step
+                navigateToStep('green', currentStep + 1);
+                
+                // Start timer if needed
+                if (currentStep + 1 === 1) {
+                    startGreenTimer();
+                }
+            }
+        }
+
+        // Start green timer
+        function startGreenTimer() {
+            let timeLeft = 8;
+            const timerElement = document.getElementById('green-wait-time');
+            const progressBar = document.getElementById('green-wait-progress');
+            
+            const interval = setInterval(() => {
+                timeLeft--;
+                timerElement.textContent = `${timeLeft} seconds`;
+                progressBar.style.width = `${((8 - timeLeft) / 8) * 100}%`;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(interval);
+                    nextGreenStep();
+                }
+            }, 1000);
+        }
+
+        // Reset green
+        function resetGreen() {
+            fertilizerState.green = {
+                currentStep: 0,
+                selectedSeeds: [],
+                completed: false
+            };
+            
+            // Reset UI
+            document.querySelectorAll('#green-steps .step-dot').forEach((dot, index) => {
+                dot.classList.remove('active', 'completed');
+                if (index === 0) dot.classList.add('active');
+            });
+            
+            document.querySelectorAll('#green-content .step-content').forEach((content, index) => {
+                content.style.display = index === 0 ? 'block' : 'none';
+            });
+            
+            // Reset selections
+            document.querySelectorAll('#green-content .ingredient').forEach(ingredient => {
+                ingredient.classList.remove('selected');
+            });
+            
+            // Reset buttons
+            document.getElementById('green-add-seeds').disabled = true;
+            
+            // Reset garden bed
+            document.getElementById('green-bed').innerHTML = `
+                <div style="font-size: 40px; opacity: 0.3;">🌾</div>
+                <div style="font-size: 14px; color: #666;">Empty Garden Bed</div>
+            `;
+            
+            // Reset instructions
+            updateFertilizerInstructions('green', 0);
+        }
+
+        // Plant crop
+        function plantCrop(cropType) {
+            const plotId = gameState.selectedPlot;
+            if (plotId === null) return;
+            
+            const plot = gameState.plots[plotId];
+            const crop = crops[cropType];
+            
+            // Initialize plot
+            plot.crop = cropType;
+            plot.stage = 0;
+            plot.planted = Date.now();
+            plot.stageStartTime = Date.now();
+            plot.health = 100;
+            plot.timerActive = true;
+            
+            // Set requirements for first stage
+            const stageReqs = crop.stages[0].requirements;
+            plot.requirements = {
+                water: { needed: stageReqs.water, completed: 0 },
+                fertilizer: { needed: stageReqs.fertilizer, completed: 0 },
+                pest: { needed: stageReqs.pest, completed: 0 }
+            };
+            
+            gameState.currentCrop = cropType;
+            
+            // Update displays
+            updatePlotDisplay(plotId);
+            updateCurrentCropDisplay(cropType);
+            updateRequirementsDisplay(plot);
+            updateIrrigationInfo(cropType);
+            
+            sendBuddyMessage(`🌱 ${crop.name} planted! Total growing time: ${crop.totalTime} minutes. Follow the stage requirements for best results!`);
+            
+            // Guide player through first actions
+            setTimeout(() => {
+                guidePlayerThroughStage(plot);
+            }, 1000);
+            
+            saveGameState();
+        }
+
+        // Guide player through current stage
+        function guidePlayerThroughStage(plot) {
+            if (!plot.crop) return;
+            
+            const crop = crops[plot.crop];
+            const stage = crop.stages[plot.stage];
+            
+            // Check water requirements
+            if (plot.requirements.water.completed < plot.requirements.water.needed) {
+                sendBuddyMessage(`💧 Your ${crop.name} needs water! Click the water button and then click on the crop. It needs ${plot.requirements.water.needed} waterings for this stage.`);
+            }
+            // Check fertilizer requirements
+            else if (plot.requirements.fertilizer.completed < plot.requirements.fertilizer.needed) {
+                sendBuddyMessage(`🌿 Time to fertilize! Use organic fertilizer to help your ${crop.name} grow strong. It needs ${plot.requirements.fertilizer.needed} applications.`);
+            }
+            // Check pest control requirements
+            else if (plot.requirements.pest.completed < plot.requirements.pest.needed) {
+                sendBuddyMessage(`🐛 Check for pests! Natural pest control is important for sustainable farming. Apply ${plot.requirements.pest.needed} treatments.`);
+            }
+            // All requirements met
+            else {
+                const timeLeft = stage.duration - ((Date.now() - plot.stageStartTime) / 1000 / 60);
+                sendBuddyMessage(`⏰ Great job! All requirements met. Wait ${Math.ceil(timeLeft)} minutes for the next growth stage.`);
+            }
+        }
+
+        // Select action
+        function selectAction(action) {
+            gameState.selectedAction = action;
+            
+            // Update button states
+            document.querySelectorAll('.action-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            const selectedButton = document.querySelector(`.${action}-btn`);
+            selectedButton.classList.add('selected');
+            
+            const actionMessages = {
+                plant: "🌱 Click on an empty plot to plant seeds!",
+                water: "💧 Click on a planted crop to water it. Use sustainable irrigation methods!",
+                fertilize: "🌿 Apply organic fertilizer to boost growth naturally!",
+                pest: "🐛 Apply natural pest control to protect your crops from harmful insects!",
+                harvest: "🌾 Collect mature crops for maximum profit!"
+            };
+            
+            sendBuddyMessage(actionMessages[action]);
+        }
+
+        // Execute action on plot
+        function executeAction(plotId, action) {
+            const plot = gameState.plots[plotId];
+            
+            if (action === 'plant' && !plot.crop) {
+                selectPlot(plotId);
+                return;
+            }
+            
+            if (!plot.crop) {
+                sendBuddyMessage("⚠️ No crop planted here! Plant seeds first.", true);
+                return;
+            }
+            
+            const crop = crops[plot.crop];
+            const stage = crop.stages[plot.stage];
+            
+            switch (action) {
+                case 'water':
+                    if (plot.requirements.water.completed >= plot.requirements.water.needed) {
+                        sendBuddyMessage("💧 This crop has enough water for this stage!", false);
+                        return;
+                    }
+                    
+                    plot.requirements.water.completed++;
+                    gameState.resources.water -= 5;
+                    plot.health += 5;
+                    
+                    sendBuddyMessage(`💧 Watering complete! ${plot.requirements.water.completed}/${plot.requirements.water.needed} water requirements met.`);
+                    break;
+                    
+                case 'fertilize':
+                    if (plot.requirements.fertilizer.completed >= plot.requirements.fertilizer.needed) {
+                        sendBuddyMessage("🌿 This crop has enough fertilizer for this stage!", false);
+                        return;
+                    }
+                    
+                    plot.requirements.fertilizer.completed++;
+                    plot.health += 10;
+                    gameState.resources.soil += 2;
+                    
+                    sendBuddyMessage(`🌿 Organic fertilizer applied! ${plot.requirements.fertilizer.completed}/${plot.requirements.fertilizer.needed} fertilizer requirements met.`);
+                    break;
+                    
+                case 'pest':
+                    if (plot.requirements.pest.completed >= plot.requirements.pest.needed) {
+                        sendBuddyMessage("🐛 This crop has enough pest control for this stage!", false);
+                        return;
+                    }
+                    
+                    plot.requirements.pest.completed++;
+                    plot.health += 8;
+                    
+                    sendBuddyMessage(`🐛 Natural pest control applied! ${plot.requirements.pest.completed}/${plot.requirements.pest.needed} pest control requirements met.`);
+                    break;
+                    
+                case 'harvest':
+                    if (plot.stage < crop.stages.length - 1) {
+                        sendBuddyMessage("🌾 Crop not ready for harvest yet! Wait for it to mature.", true);
+                        return;
+                    }
+                    
+                    // Calculate harvest value based on health
+                    const baseValue = crop.value;
+                    const healthBonus = Math.floor((plot.health / 100) * baseValue * 0.3);
+                    const totalValue = baseValue + healthBonus;
+                    
+                    gameState.resources.coins += totalValue;
+                    
+                    sendBuddyMessage(`🎉 Harvest successful! Earned ${totalValue} coins (health bonus: +${healthBonus})`);
+                    
+                    // Reset plot
+                    resetPlot(plotId);
+                    break;
+            }
+            
+            updatePlotDisplay(plotId);
+            updateRequirementsDisplay(plot);
+            updateDisplay();
+            checkStageCompletion(plot);
+            guidePlayerThroughStage(plot);
+            saveGameState();
+        }
+
+        // Check if stage requirements are met
+        function checkStageCompletion(plot) {
+            const reqs = plot.requirements;
+            const allMet = reqs.water.completed >= reqs.water.needed && 
+                          reqs.fertilizer.completed >= reqs.fertilizer.needed && 
+                          reqs.pest.completed >= reqs.pest.needed;
+            
+            if (allMet && plot.crop) {
+                const crop = crops[plot.crop];
+                const currentStage = crop.stages[plot.stage];
+                
+                // Check if enough time has passed
+                const timeElapsed = (Date.now() - plot.stageStartTime) / 1000 / 60; // minutes
+                
+                if (timeElapsed >= currentStage.duration) {
+                    advanceToNextStage(plot);
+                } else {
+                    const timeLeft = currentStage.duration - timeElapsed;
+                    sendBuddyMessage(`⏰ Requirements met! Wait ${timeLeft.toFixed(1)} more minutes for next stage.`);
+                }
+            }
+        }
+
+        // Advance to next growth stage
+        function advanceToNextStage(plot) {
+            const crop = crops[plot.crop];
+            
+            if (plot.stage < crop.stages.length - 1) {
+                plot.stage++;
+                plot.stageStartTime = Date.now();
+                
+                // Set new stage requirements
+                const stageReqs = crop.stages[plot.stage].requirements;
+                plot.requirements = {
+                    water: { needed: stageReqs.water, completed: 0 },
+                    fertilizer: { needed: stageReqs.fertilizer, completed: 0 },
+                    pest: { needed: stageReqs.pest, completed: 0 }
+                };
+                
+                const stage = crop.stages[plot.stage];
+                sendBuddyMessage(`🌱 ${crop.name} advanced to ${stage.name}! New requirements are set.`);
+                
+                updatePlotDisplay(plot.id);
+                updateRequirementsDisplay(plot);
+                updateCurrentCropDisplay(plot.crop);
+                
+                // Guide through new stage
+                setTimeout(() => {
+                    guidePlayerThroughStage(plot);
+                }, 1000);
+            }
+            saveGameState();
+        }
+
+        // Update plot display
+        function updatePlotDisplay(plotId) {
+            const plot = gameState.plots[plotId];
+            const cell = document.getElementById(`plot-${plotId}`);
+            
+            if (!plot.crop) {
+                cell.innerHTML = '🌱';
+                cell.style.opacity = '0.3';
+                cell.classList.remove('needs-action');
+                return;
+            }
+            
+            const crop = crops[plot.crop];
+            const stage = crop.stages[plot.stage];
+            
+            // Calculate time left for current stage
+            let timeLeft = '';
+            if (plot.stageStartTime) {
+                const timeElapsed = (Date.now() - plot.stageStartTime) / 1000 / 60;
+                const remaining = Math.max(0, stage.duration - timeElapsed);
+                const minutes = Math.floor(remaining);
+                const seconds = Math.floor((remaining - minutes) * 60);
+                timeLeft = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            }
+            
+            // Main crop emoji
+            cell.innerHTML = `
+                <div style="font-size: 48px;">${stage.emoji}</div>
+                <div class="crop-stage-indicator">${plot.stage + 1}/${crop.stages.length}</div>
+                <div class="plot-timer">${timeLeft}</div>
+                <div class="plot-requirements">
+                    <div class="requirement-icon water-req ${plot.requirements.water.completed >= plot.requirements.water.needed ? 'completed' : ''}">${plot.requirements.water.completed}</div>
+                    <div class="requirement-icon fertilizer-req ${plot.requirements.fertilizer.completed >= plot.requirements.fertilizer.needed ? 'completed' : ''}">${plot.requirements.fertilizer.completed}</div>
+                    <div class="requirement-icon pest-req ${plot.requirements.pest.completed >= plot.requirements.pest.needed ? 'completed' : ''}">${plot.requirements.pest.completed}</div>
+                </div>
+            `;
+            
+            cell.style.opacity = '1';
+            
+            // Check if needs action
+            const reqs = plot.requirements;
+            const needsAction = reqs.water.completed < reqs.water.needed || 
+                               reqs.fertilizer.completed < reqs.fertilizer.needed || 
+                               reqs.pest.completed < reqs.pest.needed;
+            
+            cell.classList.toggle('needs-action', needsAction);
+        }
+
+        // Update current crop display
+        function updateCurrentCropDisplay(cropType) {
+            const crop = crops[cropType];
+            const plot = gameState.plots.find(p => p.crop === cropType);
+            
+            if (!plot) return;
+            
+            const stage = crop.stages[plot.stage];
+            const progress = ((plot.stage + 1) / crop.stages.length) * 100;
+            
+            document.getElementById('cropName').textContent = crop.name;
+            document.getElementById('cropEmoji').textContent = stage.emoji;
+            document.getElementById('stageProgress').style.width = progress + '%';
+            document.getElementById('stageProgress').textContent = Math.round(progress) + '%';
+            document.getElementById('stageText').textContent = stage.name;
+        }
+
+        // Update requirements display
+        function updateRequirementsDisplay(plot) {
+            const requirementsList = document.getElementById('requirementsList');
+            
+            if (!plot || !plot.crop) {
+                requirementsList.innerHTML = '<div style="text-align: center; opacity: 0.6; font-size: 14px;">No active crop</div>';
+                return;
+            }
+            
+            const reqs = plot.requirements;
+            requirementsList.innerHTML = `
+                <div class="requirement-item">
+                    <div class="requirement-left">
+                        <span style="font-size: 18px;">💧</span>
+                        <span>Water</span>
+                    </div>
+                    <div class="requirement-count ${reqs.water.completed >= reqs.water.needed ? 'completed' : ''}">
+                        ${reqs.water.completed}/${reqs.water.needed}
+                    </div>
+                </div>
+                <div class="requirement-item">
+                    <div class="requirement-left">
+                        <span style="font-size: 18px;">🌿</span>
+                        <span>Fertilizer</span>
+                    </div>
+                    <div class="requirement-count ${reqs.fertilizer.completed >= reqs.fertilizer.needed ? 'completed' : ''}">
+                        ${reqs.fertilizer.completed}/${reqs.fertilizer.needed}
+                    </div>
+                </div>
+                <div class="requirement-item">
+                    <div class="requirement-left">
+                        <span style="font-size: 18px;">🐛</span>
+                        <span>Pest Control</span>
+                    </div>
+                    <div class="requirement-count ${reqs.pest.completed >= reqs.pest.needed ? 'completed' : ''}">
+                        ${reqs.pest.completed}/${reqs.pest.needed}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Update irrigation information
+        function updateIrrigationInfo(cropType) {
+            const irrigationInfo = document.getElementById('irrigationInfo');
+            const irrigationMethods = document.getElementById('irrigationMethods');
+            
+            if (!cropType) {
+                irrigationInfo.style.display = 'none';
+                return;
+            }
+            
+            const crop = crops[cropType];
+            irrigationInfo.style.display = 'block';
+            
+            irrigationMethods.innerHTML = crop.irrigationMethods.map(method => `
+                <div class="irrigation-method">
+                    <div class="method-icon">${method.icon}</div>
+                    <div class="method-info">
+                        <div class="method-name">${method.name}</div>
+                        <div class="method-desc">${method.description} • ${method.efficiency} efficient</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update timer display
+        function updateTimerDisplay() {
+            const timerCircle = document.getElementById('timerCircle');
+            const timerTime = document.getElementById('timerTime');
+            const timerLabel = document.getElementById('timerLabel');
+            const timerDescription = document.getElementById('timerDescription');
+            
+            const plot = gameState.plots.find(p => p.crop && p.crop === gameState.currentCrop);
+            
+            if (!plot || !plot.crop) {
+                timerTime.textContent = '--:--';
+                timerLabel.textContent = 'Next Stage';
+                timerDescription.textContent = 'Select a crop to begin';
+                timerCircle.style.setProperty('--progress', '0deg');
+                return;
+            }
+            
+            const crop = crops[plot.crop];
+            const stage = crop.stages[plot.stage];
+            const timeElapsed = (Date.now() - plot.stageStartTime) / 1000 / 60; // minutes
+            const timeLeft = Math.max(0, stage.duration - timeElapsed);
+            
+            // Update timer display
+            const minutes = Math.floor(timeLeft);
+            const seconds = Math.floor((timeLeft - minutes) * 60);
+            timerTime.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            if (plot.stage < crop.stages.length - 1) {
+                timerLabel.textContent = 'Next Stage';
+                timerDescription.textContent = `${stage.name} → ${crop.stages[plot.stage + 1].name}`;
+            } else {
+                timerLabel.textContent = 'Harvest Ready';
+                timerDescription.textContent = 'Click harvest to collect!';
+            }
+            
+            // Update circular progress
+            const progress = (timeElapsed / stage.duration) * 360;
+            timerCircle.style.setProperty('--progress', Math.min(360, progress) + 'deg');
+        }
+
+        // Send buddy message
+        function sendBuddyMessage(message, isUrgent = false) {
+            const messagesContainer = document.getElementById('buddyMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `buddy-message ${isUrgent ? 'urgent' : ''}`;
+            messageDiv.textContent = `${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}: ${message}`;
+            
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            
+            // Keep only last 4 messages
+            while (messagesContainer.children.length > 5) {
+                messagesContainer.removeChild(messagesContainer.firstChild);
+            }
+        }
+
+        // Reset plot
+        function resetPlot(plotId) {
+            gameState.plots[plotId] = {
+                id: plotId,
+                crop: null,
+                stage: 0,
+                planted: null,
+                requirements: {
+                    water: { needed: 0, completed: 0 },
+                    fertilizer: { needed: 0, completed: 0 },
+                    pest: { needed: 0, completed: 0 }
+                },
+                stageStartTime: null,
+                health: 100,
+                timerActive: false
+            };
+            
+            updatePlotDisplay(plotId);
+            
+            // Reset current crop if this was it
+            if (gameState.currentCrop === gameState.plots[plotId].crop) {
+                gameState.currentCrop = null;
+                document.getElementById('cropName').textContent = 'Choose Your Crop';
+                document.getElementById('cropEmoji').textContent = '🌱';
+                document.getElementById('stageProgress').style.width = '0%';
+                document.getElementById('stageText').textContent = 'Ready to plant';
+                document.getElementById('irrigationInfo').style.display = 'none';
+            }
+            
+            saveGameState();
+        }
+
+        // Update all displays
+        function updateDisplay() {
+            document.getElementById('waterLevel').textContent = Math.round(gameState.resources.water);
+            document.getElementById('soilHealth').textContent = Math.round(gameState.resources.soil);
+            document.getElementById('coins').textContent = gameState.resources.coins;
+            
+            updateTimerDisplay();
+        }
+
+        // Main game loop
+        function startGameLoop() {
+            setInterval(() => {
+                updateDisplay();
+                
+                // Update all plots individually
+                gameState.plots.forEach(plot => {
+                    if (plot.crop) {
+                        const crop = crops[plot.crop];
+                        const stage = crop.stages[plot.stage];
+                        const timeElapsed = (Date.now() - plot.stageStartTime) / 1000 / 60;
+                        
+                        // Auto-advance if requirements met and time elapsed
+                        if (timeElapsed >= stage.duration) {
+                            const reqs = plot.requirements;
+                            const allMet = reqs.water.completed >= reqs.water.needed && 
+                                          reqs.fertilizer.completed >= reqs.fertilizer.needed && 
+                                          reqs.pest.completed >= reqs.pest.needed;
+                            
+                            if (allMet) {
+                                advanceToNextStage(plot);
+                            }
+                        }
+                        
+                        updatePlotDisplay(plot.id);
+                    }
+                });
+                
+                // Natural resource regeneration
+                if (gameState.resources.water < 100) {
+                    gameState.resources.water += 0.1;
+                }
+                
+                if (gameState.resources.soil < 100) {
+                    gameState.resources.soil += 0.05;
+                }
+                
+                // Update season
+                updateSeason();
+            }, 1000);
+        }
+
+        // Update season
+        function updateSeason() {
+            const seasons = [
+                { name: 'Spring', icon: '🌸' },
+                { name: 'Summer', icon: '☀️' },
+                { name: 'Autumn', icon: '🍂' },
+                { name: 'Winter', icon: '❄️' }
+            ];
+            
+            // Simple season rotation every 5 minutes
+            const seasonIndex = Math.floor((Date.now() / 300000) % 4);
+            const currentSeason = seasons[seasonIndex];
+            
+            document.getElementById('seasonName').textContent = currentSeason.name;
+            document.getElementById('seasonIcon').textContent = currentSeason.icon;
+        }
+
+        // Initialize game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
